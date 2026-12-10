@@ -201,6 +201,13 @@ class PagingTests(unittest.TestCase):
         run_pages = [t for t, j in pages if j == 0]
         self.assertEqual(run_pages, [1020])        # run-length rule only, SR threshold unreachable
 
+    def test_fractional_run_limit_pages_at_first_length_above_limit(self):
+        # A 6.5-sample limit is first exceeded at sample 7, not sample 8.
+        rows = np.r_[np.arange(10, 16), np.arange(40, 47), np.arange(90, 98)]
+        pages = burst_aware_pages(rows, np.zeros_like(rows), 1, [1e-3], [5],
+                                  A=1e12, min_run=2, run_mult=1.3)
+        self.assertEqual(pages, [(46, 0), (96, 0)])
+
     def test_burst_aware_short_burst_stays_quiet(self):
         rows = np.arange(1000, 1005)
         pages = burst_aware_pages(rows, np.zeros(5, int), 2, np.array([1e-3, 1e-3]),

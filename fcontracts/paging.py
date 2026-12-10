@@ -104,7 +104,8 @@ def burst_aware_pages(rows, cols, d, p0_onset, max_run, A=None, min_run=20, run_
         run_id = np.cumsum(new_run)
         starts = ev[new_run]
         pos = ev - starts[run_id - 1]          # 0-based position within its run
-        hit = ev[pos == int(np.ceil(limit))]
+        # Run length is pos + 1; floor(limit) is the first position above the limit.
+        hit = ev[pos == math.floor(limit)]
         out += [(int(t), j) for t in hit]
     out.sort()
     return out
