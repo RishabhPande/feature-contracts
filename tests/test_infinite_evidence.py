@@ -53,5 +53,28 @@ class InfiniteEvidence(unittest.TestCase):
         np.testing.assert_array_equal(stream, before)
 
 
+    def test_zero_residual_threshold_preserves_domain_evidence(self):
+        samples = np.ones((120, 2))
+        contract = FeatureContract([[0, 1]], alpha=0.1, calibration="conformal1").fit(
+            samples, samples.copy())
+        self.assertEqual(contract.t, 0.0)
+        stream = np.array([[2.0, 1.0], [1.0, 1.0]])
+        for use_relations in (True, False):
+            result = contract.check(stream, use_relations=use_relations)
+            np.testing.assert_array_equal(result.flag, [True, False])
+            np.testing.assert_array_equal(result.top, [[0, -1, -1], [-1, -1, -1]])
+
+    def test_positive_residual_at_zero_threshold_has_evidence_without_division(self):
+        train = np.tile([[-0.5, -0.5], [0.5, 0.5]], (80, 1))
+        cal = np.zeros((120, 2))
+        with np.errstate(invalid="raise", divide="raise"):
+            contract = FeatureContract([[0, 1]], alpha=0.1, calibration="conformal1").fit(train, cal)
+            self.assertEqual(contract.t, 0.0)
+            result = contract.check(np.array([[0.25, 0.25], [0.0, 0.0]]))
+        np.testing.assert_array_equal(result.flag, [True, False])
+        self.assertEqual(set(result.top[0, :2]), {0, 1})
+        self.assertEqual(result.top[0, 2], -1)
+
+
 if __name__ == "__main__":
     unittest.main()
