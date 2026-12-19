@@ -360,7 +360,14 @@ class FeatureContract:
                 hard = hard | (absr > self.rmult * self.t)
             else:
                 viol = dom
-            ev = np.log10(1.0 + excess) + (absr / self.t if math.isfinite(self.t) else 0.0)
+            ev = np.log10(1.0 + excess)
+            if use_relations and math.isfinite(self.t):
+                if self.t == 0:
+                    # A zero residual adds no evidence. A positive residual
+                    # crosses the zero threshold and has infinite severity.
+                    ev += np.where(absr > 0, np.inf, 0.0)
+                else:
+                    ev += absr / self.t
             out.flag[a:b] = viol.any(1)
             out.top[a:b] = top3_from_evidence(ev, viol)
             rr, cc = np.nonzero(viol)
