@@ -24,6 +24,11 @@ def reference_stats(X_ref):
 
 def inject(Xw, fault, features, prevalence, rng, ref, scale=None, clip_q=None,
            noise_sd=None, pool=None, lag=1000):
+    """Apply a fault; None selects the default scale or noise multiplier.
+
+    Zero is an explicit override. For inconsistency, zero disables the
+    noise but still clips selected values to the reference range.
+    """
     try:
         prevalence = float(prevalence)
     except (TypeError, ValueError):
@@ -47,7 +52,7 @@ def inject(Xw, fault, features, prevalence, rng, ref, scale=None, clip_q=None,
         if fault == "magnitude":
             v = rng.uniform(1e8, 5e9, size=k)
         elif fault == "scale":
-            v = v * (scale or CONFIG["scale_factor"])
+            v = v * (CONFIG["scale_factor"] if scale is None else scale)
         elif fault == "encoding":
             v = v * 255.0 if ref["binary"][j] else -v
         elif fault == "default_fill":
@@ -72,7 +77,7 @@ def inject(Xw, fault, features, prevalence, rng, ref, scale=None, clip_q=None,
             # upstream calibration offset: +1 reference s.d., clipped to the reference range
             v = np.clip(v + ref["sd"][j], ref["lo"][j], ref["hi"][j])
         elif fault == "inconsistency":
-            sd = ref["sd"][j] * (noise_sd or CONFIG["noise_sd"])
+            sd = ref["sd"][j] * (CONFIG["noise_sd"] if noise_sd is None else noise_sd)
             v = np.clip(v + rng.normal(scale=sd, size=k), ref["lo"][j], ref["hi"][j])
         else:
             raise ValueError(fault)

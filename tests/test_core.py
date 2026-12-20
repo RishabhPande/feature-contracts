@@ -107,6 +107,20 @@ class CorruptionOperators(unittest.TestCase):
         X2, changed = self.run_fault("scale", scale=10.0)
         np.testing.assert_allclose(X2[changed[:, 1], 1], self.X[changed[:, 1], 1] * 10.0)
 
+    def test_zero_scale_overrides_the_default_factor(self):
+        X2, changed = self.run_fault("scale", scale=0.0, prevalence=1.0)
+        np.testing.assert_array_equal(X2[:, 1], 0.0)
+        np.testing.assert_array_equal(changed[:, 1], self.X[:, 1] != 0.0)
+        self.assertFalse(changed[:, [0, 2, 3]].any())
+
+    def test_zero_noise_clips_only_values_outside_reference_range(self):
+        X = np.array([[-10.0], [1.0], [3.0], [6.0]])
+        ref = reference_stats(np.array([[0.0], [4.0]]))
+        out, changed = inject(X, "inconsistency", [0], 1.0,
+                              np.random.default_rng(7), ref, noise_sd=0.0)
+        np.testing.assert_array_equal(out[:, 0], [0.0, 1.0, 3.0, 4.0])
+        np.testing.assert_array_equal(changed[:, 0], [True, False, False, True])
+
     def test_nan_fill_sets_missing(self):
         X2, changed = self.run_fault("nan_fill")
         self.assertTrue(np.isnan(X2[changed[:, 1], 1]).all())
