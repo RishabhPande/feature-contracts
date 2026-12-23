@@ -82,10 +82,18 @@ def load_default():
     except FileNotFoundError:
         p = _path("UCI_Credit_Card.csv", "default.csv")
         df = pd.read_csv(p)
-        ycol = [c for c in df.columns if "default" in c.lower() or c.lower() == "y"][0]
+        # Choose known label headers, not the first column containing "default".
+        labels = {" ".join(c.lower().replace(".", " ").replace("_", " ").split()): c
+                  for c in df.columns}
+        ycol = next((labels[name] for name in ("default payment next month", "default", "y")
+                     if name in labels), None)
+        if ycol is None:
+            raise KeyError("missing credit-default label column")
         y = df[ycol].to_numpy(int)
-        feat = [c for c in df.columns if c not in (ycol, "ID")]
-        X = df[feat].to_numpy(float)          # positional: same 23 features in order
+        # Some CSV exports call the first payment status PAY_1.
+        if "PAY_0" not in df and "PAY_1" in df:
+            df = df.rename(columns={"PAY_1": "PAY_0"})
+        X = df[DEFAULT_COLS].to_numpy(float)
     # no timestamp: shuffle with a fixed seed (no natural drift)
     perm = np.random.default_rng(CONFIG["default_shuffle_seed"]).permutation(len(y))
     X, y = X[perm], y[perm]
