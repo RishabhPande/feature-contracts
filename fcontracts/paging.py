@@ -11,8 +11,16 @@ from .config import CONFIG
 
 
 def p1_for(p0):
+    """Alternative violation rate for the paging test.
+
+    p1_mult * p0 stops being a probability once p0 reaches 1/p1_mult (a
+    calibration slice under 35 rows does, even with no violations). Only then,
+    use the midpoint between p0 and 1.
+    """
     c = CONFIG["paging"]
-    return np.maximum(c["p1_floor"], c["p1_mult"] * np.asarray(p0))
+    p0 = np.asarray(p0, float)
+    p1 = np.maximum(c["p1_floor"], c["p1_mult"] * p0)
+    return np.where(p1 < 1.0, p1, (1.0 + p0) / 2)
 
 
 def page_times_one(events, p0, p1, threshold, test="sr"):
