@@ -8,7 +8,7 @@ streams with hundreds of features fit in memory.
 from __future__ import annotations
 
 import math
-from numbers import Integral
+from numbers import Integral, Real
 import numpy as np
 from scipy import stats
 from sklearn.covariance import LedoitWolf
@@ -72,6 +72,10 @@ def top3_from_evidence(ev, viol):
 class FeatureContract:
     def __init__(self, groups, alpha, relations=True, calibration=None,
                  tier="hard", h=None, drift_screen=False):
+        # alpha is the share of clean requests allowed to be flagged. A negative or NaN
+        # value used to fit a contract that flags nothing; 5 (meant as 5%) was accepted too.
+        if isinstance(alpha, (bool, np.bool_)) or not isinstance(alpha, Real) or not 0 < alpha < 1:
+            raise ValueError("alpha must be a number between 0 and 1 (0.01 means 1%)")
         self.groups = [list(g) for g in groups if len(g) >= 2] if relations else []
         self.alpha = alpha
         self.relations = relations
